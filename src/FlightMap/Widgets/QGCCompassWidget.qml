@@ -133,7 +133,7 @@ Rectangle {
                 id:                 label
                 text:               qsTr("L")
                 font.bold:          true
-                color:              qgcPal.text
+                color:              qgcPal.primaryButtonText    // KEVA custom build: contrast with mapIndicator
                 anchors.centerIn:   parent
             }
 

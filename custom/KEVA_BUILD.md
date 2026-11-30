@@ -163,7 +163,8 @@ Kept to small, marked (`KEVA custom build`) hooks so upstream merges stay easy:
 * `src/QtLocationPlugin/Providers/MapProvider.cpp` – map label language English
 * `src/FlightDisplay/FlyViewMap.qml` – map click menu also shows MGRS
 * `src/FlightDisplay/GuidedActionConfirm.qml`, `src/QmlControls/SliderSwitch.qml`,
-  `QGCSwitch.qml`, `QGCCheckBoxSlider.qml`, `QGCColumnButton.qml` – icons / knobs
+  `QGCSwitch.qml`, `QGCCheckBoxSlider.qml`, `QGCColumnButton.qml`,
+  `src/FlightMap/Widgets/QGCCompassWidget.qml` – icons / knobs / labels
   drawn on `primaryButton` use `primaryButtonText` (they vanished with the KEVA
   palette, where text and primary buttons are both Deep Sky Blue)
 * `src/MAVLink/LibEvents/CMakeLists.txt` – libevents pinned to `077677a`
