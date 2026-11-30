@@ -15,6 +15,7 @@ import QtPositioning
 import QtQuick.Layouts
 import QtQuick.Window
 
+import "qrc:/Custom/qml/KevaPlanView"     // KEVA custom build: leg distances, cursor readout
 import QGroundControl
 import QGroundControl.FlightMap
 import QGroundControl.ScreenTools
@@ -453,6 +454,17 @@ Item {
                 }
             }
 
+            // KEVA custom build: distance of each leg on the route
+            KevaLegDistanceView {
+                model: _editingLayer == _layerMission || _editingLayer == _layerUTMSP ? _missionController.simpleFlightPathSegments : undefined
+            }
+
+            // KEVA custom build: mouse position for the cursor readout (hover only)
+            KevaCursorTracker {
+                id:     kevaCursorTracker
+                map:    editorMap
+            }
+
             // UI for splitting the current segment
             MapQuickItem {
                 id:             splitSegmentItem
@@ -546,6 +558,15 @@ Item {
                     _resetGeofencePolygon = true
                 }
             }
+        }
+
+        // KEVA custom build: cursor latitude / longitude / MGRS / terrain under the left tool strip
+        KevaCursorReadout {
+            anchors.left:       toolStrip.left
+            anchors.top:        toolStrip.bottom
+            anchors.topMargin:  _toolsMargin
+            z:                  QGroundControl.zOrderWidgets
+            coordinate:         kevaCursorTracker.coordinate
         }
 
         //-----------------------------------------------------------

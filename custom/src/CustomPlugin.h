@@ -28,6 +28,7 @@ namespace KevaSecurity { class AuthManager; class IdleLockController; }
 
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QPointer>
+#include <limits>
 #include <QtCore/QVariantList>
 #include <QtPositioning/QGeoCoordinate>
 #include <QtCore/QVariantMap>
@@ -84,6 +85,9 @@ class CustomPlugin : public QGCCorePlugin
     Q_PROPERTY(QVariantList kevaMotorOutputs    READ kevaMotorOutputs           NOTIFY kevaMotorOutputsChanged)
     // Status Data panel target dials: altMin / altMax / altStep (m), airspeedStep / airspeedMax (m/s)
     Q_PROPERTY(QVariantMap kevaSetpointLimits   READ kevaSetpointLimits         CONSTANT)
+    // Plan view cursor readout: terrain height (m AMSL) at the last coordinate passed to
+    // kevaRequestTerrain(), NaN while unknown / loading / unavailable (offline)
+    Q_PROPERTY(double kevaCursorTerrain         READ kevaCursorTerrain          NOTIFY kevaCursorTerrainChanged)
 
 public:
     explicit CustomPlugin(QObject *parent = nullptr);
@@ -123,9 +127,13 @@ public:
     Q_INVOKABLE bool kevaSetTargetAltitude(double altitudeRel);
     /// New target airspeed (m/s) in fixed-wing flight, limited to FW_AIRSPD_MIN..FW_AIRSPD_MAX (at most 100 m/s).
     Q_INVOKABLE bool kevaSetTargetAirspeed(double airspeed);
+    double kevaCursorTerrain        () const { return _cursorTerrain; }
+    /// Terrain height under the Plan view cursor; debounced, cache first, then QGC's terrain service.
+    Q_INVOKABLE void kevaRequestTerrain(const QGeoCoordinate &coord);
 
 signals:
     void kevaMotorOutputsChanged();
+    void kevaCursorTerrainChanged();
 
 public:
 #ifdef KEVA_EDITION_MIL
@@ -149,6 +157,12 @@ private:
     QVariantList    _motorOutputs;
     QElapsedTimer   _motorOutputsAge;
     QPointer<Vehicle> _motorOutputsVehicle;
+    double          _cursorTerrain = std::numeric_limits<double>::quiet_NaN();
+    QGeoCoordinate  _cursorTerrainCoord;
+    quint64         _cursorTerrainSeq = 0;
+    class QTimer   *_cursorTerrainTimer = nullptr;
+    void _setCursorTerrain(double value);
+    void _queryCursorTerrain();
 #ifdef KEVA_EDITION_MIL
     KevaSecurity::AuthManager *_auth = nullptr;
     KevaSecurity::IdleLockController *_idleLock = nullptr;

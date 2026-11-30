@@ -88,6 +88,12 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   (`PipView.fullItemBottomInset`, set from `FlyViewCustomLayer.mainViewBottomInset`;
   0 in full screen video). The strip is black; map insets no longer reserve it.
   Video default fit is "No Crop" (whole picture, black bars).
+* Plan view: distance of each leg in small white text at the middle of the leg
+  (`KevaLegDistanceView.qml`, from `simpleFlightPathSegments`); cursor readout under
+  the left tool strip with latitude / longitude (7 decimals), MGRS and terrain
+  height AMSL (`KevaCursorReadout.qml`, `KevaCursorTracker.qml` hover only;
+  terrain via `CustomPlugin::kevaRequestTerrain`: tile cache first, then QGC's
+  terrain service after the mouse rests 200 ms; "--" offline / uncached).
 * Map labels in English (`KEVA_FORCE_ENGLISH` in `MapProvider.cpp`, Google `hl=en`).
   Tiles already in the cache keep their old labels until the cache is cleared.
 
@@ -167,6 +173,8 @@ Kept to small, marked (`KEVA custom build`) hooks so upstream merges stay easy:
 * `src/QmlControls/PipState.qml` – full view bottom margin = `fullItemBottomInset`
 * `src/QtLocationPlugin/Providers/MapProvider.cpp` – map label language English
 * `src/FlightDisplay/FlyViewMap.qml` – map click menu also shows MGRS
+* `src/QmlControls/PlanView.qml` – leg distance labels, cursor tracker and cursor
+  readout (parts in `custom/res/Custom/qml/KevaPlanView/`)
 * `src/FlightDisplay/GuidedActionConfirm.qml`, `src/QmlControls/SliderSwitch.qml`,
   `QGCSwitch.qml`, `QGCCheckBoxSlider.qml`, `QGCColumnButton.qml`,
   `src/FlightMap/Widgets/QGCCompassWidget.qml` – icons / knobs / labels

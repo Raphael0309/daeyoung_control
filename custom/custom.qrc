@@ -39,6 +39,11 @@
         <file alias="KevaMainStatusIndicator.qml">res/Custom/qml/KevaToolbar/KevaMainStatusIndicator.qml</file>
         <file alias="KevaToolbarBlock.qml">res/Custom/qml/KevaToolbar/KevaToolbarBlock.qml</file>
     </qresource>
+    <qresource prefix="/Custom/qml/KevaPlanView">
+        <file alias="KevaLegDistanceView.qml">res/Custom/qml/KevaPlanView/KevaLegDistanceView.qml</file>
+        <file alias="KevaCursorTracker.qml">res/Custom/qml/KevaPlanView/KevaCursorTracker.qml</file>
+        <file alias="KevaCursorReadout.qml">res/Custom/qml/KevaPlanView/KevaCursorReadout.qml</file>
+    </qresource>
     <qresource prefix="/Custom/qml/KevaFlyView">
         <file alias="KevaPanelFrame.qml">res/Custom/qml/KevaFlyView/KevaPanelFrame.qml</file>
         <file alias="KevaHudPanel.qml">res/Custom/qml/KevaFlyView/KevaHudPanel.qml</file>

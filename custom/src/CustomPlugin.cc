@@ -27,6 +27,7 @@
 #include "Vehicle.h"
 #include "QGCGeo.h"
 #include "ParameterManager.h"
+#include "TerrainQuery.h"
 #include "Fact.h"
 #include <QtCore/QRegularExpression>
 #include <QtCore/QTimer>
@@ -731,4 +732,57 @@ bool CustomPlugin::kevaSetTargetAirspeed(double airspeed)
     }
 #endif
     return true;
+}
+
+/*---------------------------------------------------------------------------*/
+// Plan view cursor readout: terrain height under the mouse
+
+void CustomPlugin::_setCursorTerrain(double value)
+{
+    if (!(qIsNaN(value) && qIsNaN(_cursorTerrain)) && value != _cursorTerrain) {
+        _cursorTerrain = value;
+        emit kevaCursorTerrainChanged();
+    }
+}
+
+void CustomPlugin::kevaRequestTerrain(const QGeoCoordinate &coord)
+{
+    _cursorTerrainCoord = coord;
+    _cursorTerrainSeq++;
+    if (!coord.isValid()) {
+        _setCursorTerrain(qQNaN());
+        return;
+    }
+    if (!_cursorTerrainTimer) {
+        _cursorTerrainTimer = new QTimer(this);
+        _cursorTerrainTimer->setSingleShot(true);
+        _cursorTerrainTimer->setInterval(200);     // query once the mouse rests
+        connect(_cursorTerrainTimer, &QTimer::timeout, this, &CustomPlugin::_queryCursorTerrain);
+    }
+    _cursorTerrainTimer->start();
+}
+
+void CustomPlugin::_queryCursorTerrain()
+{
+    const QGeoCoordinate coord = _cursorTerrainCoord;
+    if (!coord.isValid()) {
+        return;
+    }
+    QList<double> heights;
+    bool error = false;
+    if (TerrainAtCoordinateQuery::getAltitudesForCoordinates({ coord }, heights, error)) {
+        // Answered from the tile cache
+        _setCursorTerrain((!error && !heights.isEmpty()) ? heights.first() : qQNaN());
+        return;
+    }
+    // Not cached: ask the terrain service; ignore answers for an older cursor position
+    _setCursorTerrain(qQNaN());
+    const quint64 seq = _cursorTerrainSeq;
+    TerrainAtCoordinateQuery *query = new TerrainAtCoordinateQuery(true /* autoDelete */);
+    connect(query, &TerrainAtCoordinateQuery::terrainDataReceived, this, [this, seq](bool success, const QList<double> &result) {
+        if (seq == _cursorTerrainSeq) {
+            _setCursorTerrain((success && !result.isEmpty()) ? result.first() : qQNaN());
+        }
+    });
+    query->requestData({ coord });
 }
