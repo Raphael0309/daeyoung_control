@@ -104,6 +104,7 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   as "Safe Recovery"), MR/FW, GPS (worst of satellites / lock / HDOP), batteries.
   GPS: satellites and HDOP on two small lines, lock level beside them in large bold.
   Battery: voltage and current on two small lines, remaining % in large bold.
+  MR/FW, each battery and GPS sit in a rounded dark block (`KevaToolbarBlock.qml`).
   `modeIndicators()` keeps only the multi‑vehicle selector.
 * Selectable flight modes: `kevaModeSettable()` in `CustomFirmwarePlugin.cc`.
 

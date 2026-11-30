@@ -46,9 +46,8 @@ Item {
     }
     readonly property color stateColor: level === 0 ? kc.neonGreen : (level === 1 ? kc.yellow : kc.red)
 
-    Row {
+    KevaToolbarBlock {
         id:                     row
-        anchors.verticalCenter: parent.verticalCenter
         spacing:                ScreenTools.defaultFontPixelWidth / 2
 
         QGCColoredImage {

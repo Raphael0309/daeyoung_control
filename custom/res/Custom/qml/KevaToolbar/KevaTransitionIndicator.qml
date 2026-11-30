@@ -16,7 +16,7 @@ import QGroundControl.ScreenTools
 
 Item {
     id:             control
-    width:          label.width
+    width:          labelBlock.width
     anchors.top:    parent.top
     anchors.bottom: parent.bottom
 
@@ -26,13 +26,17 @@ Item {
     property bool inAir:            activeVehicle ? (activeVehicle.flying || activeVehicle.landing) : false
     readonly property var kc:       QGroundControl.corePlugin.kevaColors
 
-    QGCLabel {
-        id:                     label
-        anchors.verticalCenter: parent.verticalCenter
-        text:                   control.inFwdFlight ? qsTr("FW") : qsTr("MR")
-        color:                  control.inFwdFlight ? control.kc.deepSkyBlue : control.kc.neonGreen
-        font.bold:              true
-        font.pointSize:         ScreenTools.largeFontPointSize
+    KevaToolbarBlock {
+        id: labelBlock
+
+        QGCLabel {
+            id:                     label
+            anchors.verticalCenter: parent.verticalCenter
+            text:                   control.inFwdFlight ? qsTr("FW") : qsTr("MR")
+            color:                  control.inFwdFlight ? control.kc.deepSkyBlue : control.kc.neonGreen
+            font.bold:              true
+            font.pointSize:         ScreenTools.largeFontPointSize
+        }
     }
 
     QGCMouseArea {

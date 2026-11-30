@@ -37,6 +37,7 @@
         <file alias="KevaGPSIndicator.qml">res/Custom/qml/KevaToolbar/KevaGPSIndicator.qml</file>
         <file alias="KevaBatteryIndicator.qml">res/Custom/qml/KevaToolbar/KevaBatteryIndicator.qml</file>
         <file alias="KevaMainStatusIndicator.qml">res/Custom/qml/KevaToolbar/KevaMainStatusIndicator.qml</file>
+        <file alias="KevaToolbarBlock.qml">res/Custom/qml/KevaToolbar/KevaToolbarBlock.qml</file>
     </qresource>
     <qresource prefix="/Custom/qml/KevaFlyView">
         <file alias="KevaPanelFrame.qml">res/Custom/qml/KevaFlyView/KevaPanelFrame.qml</file>

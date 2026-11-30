@@ -41,12 +41,14 @@ Item {
     Row {
         id:                     batteriesRow
         anchors.verticalCenter: parent.verticalCenter
+        height:                 parent.height
         spacing:                ScreenTools.defaultFontPixelWidth * 1.5
 
         Repeater {
             model: control.activeVehicle ? control.activeVehicle.batteries : []
 
-            Row {
+            KevaToolbarBlock {
+                id:      batteryBlock
                 spacing: ScreenTools.defaultFontPixelWidth / 2
 
                 property var  battery:  object
@@ -60,7 +62,7 @@ Item {
                     sourceSize.height:      height
                     fillMode:               Image.PreserveAspectFit
                     source:                 "/qmlimages/Battery.svg"
-                    color:                  parent.stateColor
+                    color:                  batteryBlock.stateColor
                 }
 
                 // Voltage and current on two small lines, remaining % beside them in large bold
@@ -70,24 +72,24 @@ Item {
 
                     QGCLabel {
                         anchors.right:  parent.right
-                        color:          parent.parent.stateColor
+                        color:          batteryBlock.stateColor
                         font.pointSize: ScreenTools.defaultFontPointSize
-                        text:           control.valueText(parent.parent.battery.voltage, 1, "V")
+                        text:           control.valueText(batteryBlock.battery.voltage, 1, "V")
                     }
                     QGCLabel {
                         anchors.right:  parent.right
-                        color:          parent.parent.stateColor
+                        color:          batteryBlock.stateColor
                         font.pointSize: ScreenTools.defaultFontPointSize
-                        text:           control.valueText(parent.parent.battery.current, 1, "A")
+                        text:           control.valueText(batteryBlock.battery.current, 1, "A")
                     }
                 }
 
                 QGCLabel {
                     anchors.verticalCenter: parent.verticalCenter
-                    color:                  parent.stateColor
+                    color:                  batteryBlock.stateColor
                     font.pointSize:         ScreenTools.largeFontPointSize
                     font.bold:              true
-                    text:                   isNaN(parent.pct) ? "-%" : parent.pct.toFixed(0) + "%"
+                    text:                   isNaN(batteryBlock.pct) ? "-%" : batteryBlock.pct.toFixed(0) + "%"
                 }
             }
         }
