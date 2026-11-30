@@ -76,9 +76,9 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   * Target dials (click Alt. (Rel) / Air Spd. when flying; `KevaSetpointPopup.qml`,
     `KevaSetpointDial.qml`): multi-turn dial, 15 deg per step, mouse wheel / arrow
     keys one step, tap the number to type it, slide to confirm.
-    Altitude 10-3000 m in 10 m steps (`CustomPlugin::kevaSetTargetAltitude`):
+    Altitude 10-5000 m in 10 m steps (`CustomPlugin::kevaSetTargetAltitude`):
     pauses (Hold) and changes altitude, so a running mission / takeoff stops,
-    as the confirm text says. Airspeed in 1 m/s steps within FW_AIRSPD_MIN..MAX,
+    as the confirm text says. Airspeed in 1 m/s steps within FW_AIRSPD_MIN..MAX (GCS ceiling 100 m/s),
     fixed-wing flight only (`kevaSetTargetAirspeed`). Both are written to the
     audit log (ALTITUDE_COMMAND / AIRSPEED_COMMAND) in the MIL edition and are
     unavailable to administrator accounts.

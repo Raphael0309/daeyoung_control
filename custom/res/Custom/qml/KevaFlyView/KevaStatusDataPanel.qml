@@ -21,9 +21,9 @@
  *   network-based location is not accurate enough).
  * - Climb rate, roll, pitch and heading are shown in the HUD only.
  * - Alt. (Rel) and Air Spd. are target dials (click, turn or type, slide to
- *   confirm): altitude 10-3000 m in 10 m steps, in Mission / Takeoff the
+ *   confirm): altitude 10-5000 m in 10 m steps, in Mission / Takeoff the
  *   vehicle stops the mission and holds at the new altitude; airspeed within
- *   FW_AIRSPD_MIN..MAX in 1 m/s steps, fixed-wing flight only (not in MR).
+ *   FW_AIRSPD_MIN..MAX (at most 100 m/s) in 1 m/s steps, fixed-wing flight only (not in MR).
  *   Not available before takeoff or for administrator accounts.
  *
  ****************************************************************************/
@@ -137,7 +137,7 @@ KevaPanelFrame {
     }
     function _openAirspeed() {
         var mn = vehicle.minimumEquivalentAirspeed()
-        var mx = vehicle.maximumEquivalentAirspeed()
+        var mx = Math.min(vehicle.maximumEquivalentAirspeed(), _limits.airspeedMax)
         if (isNaN(mn) || isNaN(mx) || mx < mn) {
             mainWindow.showMessageDialog(qsTr("Target Airspeed"), qsTr("Airspeed limits (FW_AIRSPD_MIN / FW_AIRSPD_MAX) are not available from the vehicle."))
             return

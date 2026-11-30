@@ -82,7 +82,7 @@ class CustomPlugin : public QGCCorePlugin
     // from SERVO_OUTPUT_RAW of the active vehicle scaled with its actuator parameters.
     // Empty when no data for 3 s.
     Q_PROPERTY(QVariantList kevaMotorOutputs    READ kevaMotorOutputs           NOTIFY kevaMotorOutputsChanged)
-    // Status Data panel target dials: altMin / altMax / altStep (m), airspeedStep (m/s)
+    // Status Data panel target dials: altMin / altMax / altStep (m), airspeedStep / airspeedMax (m/s)
     Q_PROPERTY(QVariantMap kevaSetpointLimits   READ kevaSetpointLimits         CONSTANT)
 
 public:
@@ -121,7 +121,7 @@ public:
     /// mission / takeoff and holds at the new altitude. Rounded to the step and limited to the range.
     /// Returns false when not sent (no vehicle, not flying, no permission, altitude unknown).
     Q_INVOKABLE bool kevaSetTargetAltitude(double altitudeRel);
-    /// New target airspeed (m/s) in fixed-wing flight, limited to FW_AIRSPD_MIN..FW_AIRSPD_MAX.
+    /// New target airspeed (m/s) in fixed-wing flight, limited to FW_AIRSPD_MIN..FW_AIRSPD_MAX (at most 100 m/s).
     Q_INVOKABLE bool kevaSetTargetAirspeed(double airspeed);
 
 signals:

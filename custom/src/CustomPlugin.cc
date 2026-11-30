@@ -61,9 +61,11 @@ constexpr qint64 kKevaMotorStaleMs      = 3000;
 
 // Status Data panel target dials (UI deck slide 11, review decisions)
 constexpr double kKevaAltMin            = 10.0;     // m, relative to home
-constexpr double kKevaAltMax            = 3000.0;
+constexpr double kKevaAltMax            = 5000.0;
 constexpr double kKevaAltStep           = 10.0;
 constexpr double kKevaAirspeedStep      = 1.0;      // m/s
+constexpr double kKevaAirspeedCeiling   = 100.0;    // m/s, GCS limit for larger airframes; the vehicle's
+                                                    // FW_AIRSPD_MIN / FW_AIRSPD_MAX still bound the dial
 }
 
 #ifdef KEVA_EDITION_MIL
@@ -680,6 +682,7 @@ QVariantMap CustomPlugin::kevaSetpointLimits() const
         { QStringLiteral("altMax"),         kKevaAltMax },
         { QStringLiteral("altStep"),        kKevaAltStep },
         { QStringLiteral("airspeedStep"),   kKevaAirspeedStep },
+        { QStringLiteral("airspeedMax"),    kKevaAirspeedCeiling },
     };
 }
 
@@ -715,7 +718,7 @@ bool CustomPlugin::kevaSetTargetAirspeed(double airspeed)
     // Multirotor flight has no airspeed target
     const bool fixedWingFlight = vehicle->vtol() ? vehicle->vtolInFwdFlight() : vehicle->fixedWing();
     const double minSpeed = vehicle->minimumEquivalentAirspeed();
-    const double maxSpeed = vehicle->maximumEquivalentAirspeed();
+    const double maxSpeed = qMin(vehicle->maximumEquivalentAirspeed(), kKevaAirspeedCeiling);
     if (!fixedWingFlight || qIsNaN(minSpeed) || qIsNaN(maxSpeed) || maxSpeed < minSpeed) {
         return false;
     }
