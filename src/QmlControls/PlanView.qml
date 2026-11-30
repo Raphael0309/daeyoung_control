@@ -560,13 +560,15 @@ Item {
             }
         }
 
-        // KEVA custom build: cursor latitude / longitude / MGRS / terrain under the left tool strip
+        // KEVA custom build: cursor latitude / longitude / MGRS / terrain, bottom right of the map
+        // (left of the mission list, above the terrain profile when it is shown)
         KevaCursorReadout {
-            anchors.left:       toolStrip.left
-            anchors.top:        toolStrip.bottom
-            anchors.topMargin:  _toolsMargin
-            z:                  QGroundControl.zOrderWidgets
-            coordinate:         kevaCursorTracker.coordinate
+            anchors.right:          rightPanel.left
+            anchors.rightMargin:    _toolsMargin
+            anchors.bottom:         terrainStatus.visible ? terrainStatus.top : parent.bottom
+            anchors.bottomMargin:   _toolsMargin
+            z:                      QGroundControl.zOrderWidgets
+            coordinate:             kevaCursorTracker.coordinate
         }
 
         //-----------------------------------------------------------

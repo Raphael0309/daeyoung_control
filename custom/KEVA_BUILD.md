@@ -93,8 +93,8 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   0 in full screen video). The strip is black; map insets no longer reserve it.
   Video default fit is "No Crop" (whole picture, black bars).
 * Plan view: distance of each leg in small white text at the middle of the leg
-  (`KevaLegDistanceView.qml`, from `simpleFlightPathSegments`); cursor readout under
-  the left tool strip with latitude / longitude (7 decimals), MGRS and terrain
+  (`KevaLegDistanceView.qml`, from `simpleFlightPathSegments`); cursor readout at the
+  bottom right of the map (left of the mission list, above the terrain profile) with latitude / longitude (7 decimals), MGRS and terrain
   height AMSL (`KevaCursorReadout.qml`, `KevaCursorTracker.qml` hover only;
   terrain via `CustomPlugin::kevaRequestTerrain`: tile cache first, then QGC's
   terrain service after the mouse rests 200 ms; "--" offline / uncached).

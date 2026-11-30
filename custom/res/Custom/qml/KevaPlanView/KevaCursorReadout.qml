@@ -1,7 +1,7 @@
 /****************************************************************************
  *
  * Daeyoung Ground Control - Plan view cursor readout (Mission Planner style),
- * under the left tool strip: latitude / longitude, MGRS and terrain height
+ * bottom right of the map, left of the mission list: latitude / longitude, MGRS and terrain height
  * (AMSL, QGC terrain service: needs a network connection or cached tiles).
  *
  ****************************************************************************/
