@@ -151,7 +151,7 @@ Rectangle {
                     anchors.fill:       parent
                     source:             "/res/XDelete.svg"
                     fillMode:           Image.PreserveAspectFit
-                    color:              qgcPal.text
+                    color:              qgcPal.primaryButtonText  // KEVA custom build: icon colour that contrasts with primaryButton
                 }
 
                 QGCMouseArea {

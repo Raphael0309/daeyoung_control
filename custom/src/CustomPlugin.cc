@@ -26,14 +26,33 @@
 #include "MultiVehicleManager.h"
 #include "Vehicle.h"
 #include "QGCGeo.h"
+#include "ParameterManager.h"
+#include "Fact.h"
 #include <QtCore/QRegularExpression>
 #include <QtCore/QTimer>
 #include <cmath>
 
 namespace {
-// Status Data panel Thr% (UI deck slide 11): main outputs of SERVO_OUTPUT_RAW (port 0).
-// KEVA_7 standard VTOL layout: multicopter motors on outputs 1-4, pusher (FW) motor on 5.
-// Change here if the airframe's actuator mapping differs.
+// Status Data panel Thr% (UI deck slide 11), from SERVO_OUTPUT_RAW port 0 (PX4 streams it at 1 Hz
+// to a GCS). PX4 actuator configuration decides which output drives which motor and its range:
+//   <group>_FUNC<n> = 101..105 (Motor 1..5), <group>_MIN<n> / _MAX<n> = output for 0 % / 100 %.
+// Motors 1-4 are the multicopter motors, Motor 5 the pusher (FW) of a standard VTOL. The first group
+// below that drives Motor 1 is taken as the one reported in port 0.
+struct KevaOutputGroup {
+    const char *prefix;
+    double      defaultMin;
+    double      defaultMax;
+};
+constexpr KevaOutputGroup kKevaOutputGroups[] = {
+    { "SIM_GZ_EC",  0.0,    1000.0 },   // Gazebo SITL ESCs
+    { "PWM_MAIN",   1000.0, 2000.0 },   // PWM (IO / FMU main outputs)
+    { "PWM_AUX",    1000.0, 2000.0 },
+    { "DSHOT",      1.0,    1999.0 },
+    { "UAVCAN_EC",  1.0,    8191.0 },
+};
+constexpr int    kKevaMaxOutputs        = 16;
+constexpr int    kKevaMotorFunction1    = 101;      // PX4 output function "Motor 1"
+// Used until the parameters are loaded (or when no group drives Motor 1)
 constexpr int    kKevaFwOutput          = 5;
 constexpr int    kKevaMcOutputs[4]      = { 1, 2, 3, 4 };
 constexpr double kKevaPwmMin            = 1000.0;   // 0 %
@@ -557,26 +576,77 @@ bool CustomPlugin::mavlinkMessage(Vehicle *vehicle, LinkInterface *link, const m
         mavlink_servo_output_raw_t raw;
         mavlink_msg_servo_output_raw_decode(&message, &raw);
         if (raw.port == 0) {
-            const uint16_t pwm[8] = { raw.servo1_raw, raw.servo2_raw, raw.servo3_raw, raw.servo4_raw,
-                                      raw.servo5_raw, raw.servo6_raw, raw.servo7_raw, raw.servo8_raw };
-            auto percent = [&pwm](int output) -> QVariant {
-                const uint16_t v = pwm[output - 1];
-                if (v == 0 || v == UINT16_MAX) {
-                    return QVariant(std::nan(""));
-                }
-                return QVariant(qBound(0.0, (v - kKevaPwmMin) * 100.0 / (kKevaPwmMax - kKevaPwmMin), 100.0));
-            };
-            QVariantList outputs { percent(kKevaFwOutput) };
-            for (const int output : kKevaMcOutputs) {
-                outputs.append(percent(output));
-            }
+            const uint16_t values[kKevaMaxOutputs] = {
+                raw.servo1_raw,  raw.servo2_raw,  raw.servo3_raw,  raw.servo4_raw,
+                raw.servo5_raw,  raw.servo6_raw,  raw.servo7_raw,  raw.servo8_raw,
+                raw.servo9_raw,  raw.servo10_raw, raw.servo11_raw, raw.servo12_raw,
+                raw.servo13_raw, raw.servo14_raw, raw.servo15_raw, raw.servo16_raw };
+            _motorOutputs = _motorPercents(vehicle, values);
             _motorOutputsVehicle = vehicle;
             _motorOutputsAge.start();
-            _motorOutputs = outputs;
             emit kevaMotorOutputsChanged();
         }
     }
     return QGCCorePlugin::mavlinkMessage(vehicle, link, message);
+}
+
+// [FW, M1, M2, M3, M4] in percent, NaN where unknown
+QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle, const uint16_t *values) const
+{
+    const double nan = std::nan("");
+    auto percent = [](double v, double minOut, double maxOut) -> double {
+        if (maxOut <= minOut) {
+            return std::nan("");
+        }
+        // Stopped / disarmed motors sit at or below the minimum: 0 %
+        return qBound(0.0, (v - minOut) * 100.0 / (maxOut - minOut), 100.0);
+    };
+
+    double motor[6] = { nan, nan, nan, nan, nan, nan };    // index 1..5 = Motor 1..5
+    bool mapped = false;
+
+    ParameterManager *params = vehicle->parameterManager();
+    if (params && params->parametersReady()) {
+        const int compId = ParameterManager::defaultComponentId;
+        auto paramValue = [&](const QString &name, double fallback) -> double {
+            return params->parameterExists(compId, name) ? params->getParameter(compId, name)->rawValue().toDouble() : fallback;
+        };
+        for (const KevaOutputGroup &group : kKevaOutputGroups) {
+            const QString prefix = QString::fromLatin1(group.prefix);
+            int functions[kKevaMaxOutputs];
+            bool hasMotor1 = false;
+            for (int ch = 0; ch < kKevaMaxOutputs; ch++) {
+                functions[ch] = static_cast<int>(paramValue(QStringLiteral("%1_FUNC%2").arg(prefix).arg(ch + 1), 0));
+                hasMotor1 |= (functions[ch] == kKevaMotorFunction1);
+            }
+            if (!hasMotor1) {
+                continue;
+            }
+            for (int ch = 0; ch < kKevaMaxOutputs; ch++) {
+                const int motorIndex = functions[ch] - kKevaMotorFunction1 + 1;
+                if (motorIndex >= 1 && motorIndex <= 5) {
+                    const double minOut = paramValue(QStringLiteral("%1_MIN%2").arg(prefix).arg(ch + 1), group.defaultMin);
+                    const double maxOut = paramValue(QStringLiteral("%1_MAX%2").arg(prefix).arg(ch + 1), group.defaultMax);
+                    motor[motorIndex] = percent(values[ch], minOut, maxOut);
+                }
+            }
+            mapped = true;
+            break;
+        }
+    }
+
+    if (!mapped) {
+        auto pwmPercent = [&](int output) -> double {
+            const uint16_t v = values[output - 1];
+            return (v == 0 || v == UINT16_MAX) ? nan : percent(v, kKevaPwmMin, kKevaPwmMax);
+        };
+        motor[5] = pwmPercent(kKevaFwOutput);
+        for (int i = 0; i < 4; i++) {
+            motor[i + 1] = pwmPercent(kKevaMcOutputs[i]);
+        }
+    }
+
+    return { motor[5], motor[1], motor[2], motor[3], motor[4] };
 }
 
 void CustomPlugin::_checkMotorOutputs()

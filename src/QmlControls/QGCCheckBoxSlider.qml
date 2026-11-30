@@ -51,7 +51,7 @@ AbstractButton   {
                 height:                 parent.height - 2
                 width:                  height
                 radius:                 height / 2
-                color:                  qgcPal.buttonText
+                color:                  control.checked ? qgcPal.primaryButtonText : qgcPal.buttonText  // KEVA custom build: icon colour that contrasts with primaryButton
             }
         }
     }

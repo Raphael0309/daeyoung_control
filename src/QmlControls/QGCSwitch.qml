@@ -44,7 +44,7 @@ Switch {
             width: ScreenTools.defaultFontPixelHeight
             height: ScreenTools.defaultFontPixelHeight
             radius: height / 2
-            color: qgcPal.buttonText
+            color: control.checked ? qgcPal.primaryButtonText : qgcPal.buttonText  // KEVA custom build: icon colour that contrasts with primaryButton
         }
     }
 }

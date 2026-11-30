@@ -79,7 +79,8 @@ class CustomPlugin : public QGCCorePlugin
     // Brand colours for QML parts the QGC palette has no slot for (see KevaTheme.h)
     Q_PROPERTY(QVariantMap kevaColors           READ kevaColors                 CONSTANT)
     // Status Data panel Thr%: [FW, M1, M2, M3, M4] output in percent (NaN = unknown),
-    // from SERVO_OUTPUT_RAW of the active vehicle. Empty when no data for 3 s.
+    // from SERVO_OUTPUT_RAW of the active vehicle scaled with its actuator parameters.
+    // Empty when no data for 3 s.
     Q_PROPERTY(QVariantList kevaMotorOutputs    READ kevaMotorOutputs           NOTIFY kevaMotorOutputsChanged)
     // Status Data panel target dials: altMin / altMax / altStep (m), airspeedStep (m/s)
     Q_PROPERTY(QVariantMap kevaSetpointLimits   READ kevaSetpointLimits         CONSTANT)
@@ -138,6 +139,7 @@ private slots:
 private:
     void _addSettingsEntry(const QString& title, const char* qmlFile, const char* iconFile = nullptr);
     void _checkMotorOutputs();
+    QVariantList _motorPercents(Vehicle *vehicle, const uint16_t *values) const;
 
 private:
     CustomOptions*  _options = nullptr;

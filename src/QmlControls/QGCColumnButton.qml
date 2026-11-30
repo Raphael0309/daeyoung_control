@@ -33,7 +33,7 @@ QGCButton {
                 Layout.maximumHeight:   parent.height - textLabelContainer.height
                 Layout.alignment:       control.text !== "" ? Qt.AlignTop : Qt.AlignHCenter | Qt.AlignVCenter
                 source:                 control.iconSource
-                color:                  qgcPal.text
+                color:                  control.primary ? qgcPal.primaryButtonText : qgcPal.text  // KEVA custom build: icon colour that contrasts with primaryButton
                 fillMode:               Image.PreserveAspectFit
                 sourceSize.height:      height
                 sourceSize.width:       width

@@ -11,8 +11,9 @@
  * - Before a vehicle is connected every value shows "--".
  * - Comm.: share of good MAVLink packets over the last 5 s (bar):
  *   70-100 % Neon Green, 50-69 % Yellow, 30-49 % Orange, 0-29 % Red.
- * - Thr%: FW (pusher) and M1-M4 outputs: 0-60 % Neon Green, 61-80 % Yellow,
- *   81-100 % Red (outputs from SERVO_OUTPUT_RAW, see CustomPlugin.cc).
+ * - Thr%: FW (pusher, Motor 5) and M1-M4 outputs: 0-60 % Neon Green, 61-80 %
+ *   Yellow, 81-100 % Red. From SERVO_OUTPUT_RAW scaled with the vehicle's
+ *   actuator parameters (see CustomPlugin::_motorPercents).
  * - Wind speed: 0-7.9 m/s Neon Green, 8-11.9 m/s Yellow, 12 m/s and above Red.
  * - Lat./Lon. with 7 decimals, MGRS with 1 m precision.
  * - Dist. to GCS needs an external GPS on the ground station (NMEA GPS set in
@@ -114,13 +115,12 @@ KevaPanelFrame {
     // when the vehicle does not send its outputs.
     readonly property var   _outputs:   vehicle ? QGroundControl.corePlugin.kevaMotorOutputs : []
     function _output(i) {
-        if (_outputs.length > i) {
-            return _outputs[i]
-        }
-        if (i === 0 && vehicle && vehicle.vtolInFwdFlight) {
+        var v = _outputs.length > i ? _outputs[i] : NaN
+        if (isNaN(v) && i === 0 && vehicle && vehicle.vtolInFwdFlight) {
+            // PX4 VFR_HUD throttle = larger of MC / FW thrust, i.e. the pusher in forward flight
             return _num(vehicle.throttlePct)
         }
-        return NaN
+        return v
     }
 
     // Target dials
