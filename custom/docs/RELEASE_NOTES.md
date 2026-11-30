@@ -7,7 +7,7 @@
 | 제품 | Daeyoung Ground Control (MIL), Daeyoung Ground Control CE (COM) |
 | 기반 | QGroundControl Stable_V5.0 (v5.0.8 계열), Qt 6.8.3 MSVC2022 64-bit |
 | 저장소 / 브랜치 | `Raphael0309/daeyoung_control` / `custom/main` |
-| 기준 커밋 | `e7431d2` |
+| 기준 커밋 | `c9bef17` |
 | 설치 파일 | `DaeyoungGCS-1.0.1-setup.exe` (MIL), `DaeyoungGCS_CE-1.0.1-setup.exe` (COM) |
 | 확인 환경 | Windows 빌드(MIL/COM), PX4 v1.16 SITL(Gazebo, 표준 VTOL) |
 
