@@ -161,6 +161,7 @@ Kept to small, marked (`KEVA custom build`) hooks so upstream merges stay easy:
   double-click opens a separate window; `fullItemBottomInset`
 * `src/QmlControls/PipState.qml` – full view bottom margin = `fullItemBottomInset`
 * `src/QtLocationPlugin/Providers/MapProvider.cpp` – map label language English
+* `src/FlightDisplay/FlyViewMap.qml` – map click menu also shows MGRS
 * `src/FlightDisplay/GuidedActionConfirm.qml`, `src/QmlControls/SliderSwitch.qml`,
   `QGCSwitch.qml`, `QGCCheckBoxSlider.qml`, `QGCColumnButton.qml` – icons / knobs
   drawn on `primaryButton` use `primaryButtonText` (they vanished with the KEVA

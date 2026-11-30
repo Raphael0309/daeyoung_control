@@ -749,6 +749,12 @@ FlightMap {
                         spacing: 0
                         QGCLabel { text: qsTr("Lat: %1").arg(mapClickCoord.latitude.toFixed(6)) }
                         QGCLabel { text: qsTr("Lon: %1").arg(mapClickCoord.longitude.toFixed(6)) }
+                        // KEVA custom build: MGRS of the clicked point
+                        QGCLabel {
+                            property string _mgrs: QGroundControl.corePlugin.kevaMgrs ? QGroundControl.corePlugin.kevaMgrs(mapClickCoord) : ""
+                            text:       qsTr("MGRS: %1").arg(_mgrs)
+                            visible:    _mgrs !== ""
+                        }
                     }
                 }
             }
