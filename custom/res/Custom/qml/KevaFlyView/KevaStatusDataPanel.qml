@@ -6,8 +6,9 @@
  *
  *   | Alt (Rel) | Air Spd.  |      | Lat. / Lon. / MGRS                     |
  *   |-----------|-----------| Thr% |----------------------------------------|
- *   | Comm.     | Gnd Spd.  |      | Wind     | Dist.          | Direct      |
- *   |           |           |      | dir/spd  | home/GCS/flight| home/GCS    |
+ *   | Comm.     | Gnd Spd.  |      | Wind     | Dist.           | Direct     |
+ *   |           |           |      | dir/spd  | home/GCS/flight | home/GCS   |
+ *   |           |           |      |          | next WP         | next WP    |
  *
  * - Before a vehicle is connected every value shows "--".
  * - Comm.: share of good MAVLink packets over the last 5 s (bar):
@@ -19,6 +20,7 @@
  * - Lat./Lon. with 7 decimals, MGRS with 1 m precision.
  * - Dist.: to home, to the GCS and flown since arming (Flight).
  * - Direct: bearing from the vehicle to home and to the GCS (deg, true north).
+ * - Next WP (Dist. and Direct): current mission waypoint, in Mission mode only.
  * - GCS distance / bearing need an external GPS on the ground station (NMEA GPS
  *   set in Settings > Comm Links / AutoConnect); without it "--" (the PC's own
  *   network-based location is not accurate enough).
@@ -48,10 +50,11 @@ KevaPanelFrame {
     readonly property real  _valuePx:   Math.max(12, height * 0.11)
     readonly property real  _unitPx:    Math.max(10, height * 0.06)
     readonly property real  _rowPx:     Math.max(10, height * 0.066)
+    readonly property real  _listPx:    Math.max(9, height * 0.053)     // Wind / Dist. / Direct lines (four lines in Dist.)
     readonly property real  _rowH:      Math.floor((height - _pad * 3) / 2)
     readonly property real  _innerW:    width - _pad * (_colFrac.length + 1)
     // Column widths: slide 12 block diagram, with a sixth column for Direct
-    readonly property var   _colFrac:   [ 0.17, 0.155, 0.20, 0.165, 0.17, 0.14 ]
+    readonly property var   _colFrac:   [ 0.17, 0.155, 0.20, 0.155, 0.165, 0.155 ]
 
     // Whole pixels so the 1 px block borders stay sharp
     function _colW(i) { return Math.floor(_innerW * _colFrac[i]) }
@@ -120,6 +123,9 @@ KevaPanelFrame {
         var gcs = QGroundControl.qgcPositionManger.gcsPosition
         return _coord.distanceTo(gcs) > 1.0 ? _coord.azimuthTo(gcs) : NaN
     }
+    readonly property bool  _inMission: vehicle ? vehicle.flightMode === vehicle.missionFlightMode : false
+    readonly property real  _distWp:    _inMission ? _num(vehicle.distanceToNextWP) : NaN
+    readonly property real  _brgWp:     _inMission ? _num(vehicle.headingToNextWP) : NaN
     function _bearingText(deg) {
         return isNaN(deg) ? "--" : ("00" + (Math.round(deg) % 360)).slice(-3) + "°"
     }
@@ -462,12 +468,12 @@ KevaPanelFrame {
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            LabelValue { label: qsTr("Dir."); value: isNaN(root._windDir) ? "--" : root._windDir.toFixed(0) + "°"; px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("Dir."); value: isNaN(root._windDir) ? "--" : root._windDir.toFixed(0) + "°"; px: root._listPx }
             LabelValue {
                 label:      qsTr("Spd.")
                 value:      isNaN(root._windSpd) ? "--" : root._windSpd.toFixed(1) + " m/s"
                 valueColor: root._windColor(root._windSpd)
-                px:         root._rowPx * 0.85
+                px:         root._listPx
             }
         }
     }
@@ -481,9 +487,10 @@ KevaPanelFrame {
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            LabelValue { label: qsTr("Home");   value: root._distText(root._distHome);   px: root._rowPx * 0.85 }
-            LabelValue { label: qsTr("GCS");    value: root._distText(root._distGcs);    px: root._rowPx * 0.85 }
-            LabelValue { label: qsTr("Flight"); value: root._distText(root._distFlight); px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("Home");    value: root._distText(root._distHome);   px: root._listPx }
+            LabelValue { label: qsTr("GCS");     value: root._distText(root._distGcs);    px: root._listPx }
+            LabelValue { label: qsTr("Flight");  value: root._distText(root._distFlight); px: root._listPx }
+            LabelValue { label: qsTr("Next WP"); value: root._distText(root._distWp);     px: root._listPx }
         }
     }
 
@@ -496,8 +503,10 @@ KevaPanelFrame {
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            LabelValue { label: qsTr("Home"); value: root._bearingText(root._brgHome); px: root._rowPx * 0.85 }
-            LabelValue { label: qsTr("GCS");  value: root._bearingText(root._brgGcs);  px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("Home");    value: root._bearingText(root._brgHome); px: root._listPx }
+            LabelValue { label: qsTr("GCS");     value: root._bearingText(root._brgGcs);  px: root._listPx }
+            Item { width: 1; height: root._listPx * 1.35 }      // keeps the rows in line with Dist. (no bearing for Flight)
+            LabelValue { label: qsTr("Next WP"); value: root._bearingText(root._brgWp);   px: root._listPx }
         }
     }
 
