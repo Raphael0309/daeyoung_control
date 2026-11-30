@@ -72,8 +72,8 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   * Position: Lat./Lon. 7 decimals, MGRS 1 m (`CustomPlugin::kevaMgrs`).
   * Wind dir./spd. with 8 / 12 m/s colour steps.
   * Dist.: to home, to the GCS, flown since arming (Flight), to the next
-    waypoint. Direct: Home = bearing from home to the vehicle; GCS and Next WP =
-    bearing from the vehicle to the GCS / next waypoint. Next WP only in Mission mode. GCS values only with an NMEA GPS
+    waypoint. Direct: Home / GCS = bearing from home / the GCS to the vehicle;
+    Next WP = bearing from the vehicle to the next waypoint. Next WP only in Mission mode. GCS values only with an NMEA GPS
     configured for the ground station (AutoConnect NMEA port), otherwise "--".
   * Target dials (click Alt. (Rel) / Air Spd. when flying; `KevaSetpointPopup.qml`,
     `KevaSetpointDial.qml`): multi-turn dial, 15 deg per step, mouse wheel / arrow
