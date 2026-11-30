@@ -1,5 +1,9 @@
 # Daeyoung Ground Control (KEVA GCS) – build notes
 
+Related documents in `custom/docs/`: `RELEASE_NOTES.md` (release notes, Korean),
+`KEVA_GCS_기능설명서_v1.0.1.docx` (feature description),
+`KEVA_GCS_개발경과보고서.docx` (development history).
+
 ## Editions
 
 One source tree builds two products. Choose the edition with the CMake cache
