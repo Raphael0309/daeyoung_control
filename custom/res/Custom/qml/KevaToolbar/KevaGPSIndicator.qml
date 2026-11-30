@@ -2,7 +2,8 @@
  *
  * Daeyoung Ground Control - toolbar: GPS state (UI deck slide 8)
  *
- * Satellites | lock | HDOP. Colour follows the worst of the three:
+ * Satellites and HDOP on two small lines, the lock level (3D, RTK Fixed ...)
+ * beside them in large bold. Colour follows the worst of the three:
  *   Neon Green : >= 20 satellites, 3D lock or better (RTK counts), HDOP <= 0.9
  *   Yellow     : 15-19 satellites, 2D lock, 0.9 < HDOP < 1.3
  *   Red        : < 15 satellites, no fix / no GPS, HDOP >= 1.3 (or unknown, shown as "-")
@@ -60,16 +61,28 @@ Item {
             color:                  control.stateColor
         }
 
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing:                0
+
+            QGCLabel {
+                color:          control.stateColor
+                font.pointSize: ScreenTools.defaultFontPointSize
+                text:           qsTr("Sat %1").arg(isNaN(control.satellites) || control.satellites < 0 ? "-" : control.satellites.toFixed(0))
+            }
+            QGCLabel {
+                color:          control.stateColor
+                font.pointSize: ScreenTools.defaultFontPointSize
+                text:           qsTr("HDOP %1").arg(isNaN(control.hdop) ? "-" : control.hdop.toFixed(1))
+            }
+        }
+
         QGCLabel {
             anchors.verticalCenter: parent.verticalCenter
             color:                  control.stateColor
             font.pointSize:         ScreenTools.largeFontPointSize
-            text: {
-                var sats = isNaN(control.satellites) || control.satellites < 0 ? "-" : control.satellites.toFixed(0)
-                var lockText = control.lock >= 0 && control.lock < control.lockNames.length ? control.lockNames[control.lock] : "-"
-                var hdopText = isNaN(control.hdop) ? "-" : control.hdop.toFixed(1)
-                return sats + "  " + lockText + "  " + hdopText
-            }
+            font.bold:              true
+            text:                   control.lock >= 0 && control.lock < control.lockNames.length ? control.lockNames[control.lock] : "-"
         }
     }
 

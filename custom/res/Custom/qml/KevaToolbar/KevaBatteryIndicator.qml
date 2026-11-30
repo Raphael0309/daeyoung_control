@@ -2,8 +2,9 @@
  *
  * Daeyoung Ground Control - toolbar: battery state (UI deck slide 8)
  *
- * Voltage, current and remaining % for every battery the vehicle reports
- * (one block per battery). Colour by remaining capacity:
+ * Voltage and current on two small lines, remaining % beside them in large
+ * bold, for every battery the vehicle reports (one block per battery).
+ * Colour by remaining capacity:
  *   31-100 % Neon Green, 16-30 % Yellow, 0-15 % Red, unknown White.
  * Click opens the battery details.
  *
@@ -62,13 +63,31 @@ Item {
                     color:                  parent.stateColor
                 }
 
+                // Voltage and current on two small lines, remaining % beside them in large bold
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing:                0
+
+                    QGCLabel {
+                        anchors.right:  parent.right
+                        color:          parent.parent.stateColor
+                        font.pointSize: ScreenTools.defaultFontPointSize
+                        text:           control.valueText(parent.parent.battery.voltage, 1, "V")
+                    }
+                    QGCLabel {
+                        anchors.right:  parent.right
+                        color:          parent.parent.stateColor
+                        font.pointSize: ScreenTools.defaultFontPointSize
+                        text:           control.valueText(parent.parent.battery.current, 1, "A")
+                    }
+                }
+
                 QGCLabel {
                     anchors.verticalCenter: parent.verticalCenter
                     color:                  parent.stateColor
                     font.pointSize:         ScreenTools.largeFontPointSize
-                    text: control.valueText(parent.battery.voltage, 1, "V") + "  " +
-                          control.valueText(parent.battery.current, 1, "A") + "  " +
-                          (isNaN(parent.pct) ? "-%" : parent.pct.toFixed(0) + "%")
+                    font.bold:              true
+                    text:                   isNaN(parent.pct) ? "-%" : parent.pct.toFixed(0) + "%"
                 }
             }
         }

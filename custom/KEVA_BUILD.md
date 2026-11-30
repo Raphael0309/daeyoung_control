@@ -102,6 +102,8 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
 * Indicators (`custom/res/Custom/qml/KevaToolbar/`) are listed by
   `CustomFirmwarePlugin::toolIndicators()`: flight mode (white, PX4 "Return" shown
   as "Safe Recovery"), MR/FW, GPS (worst of satellites / lock / HDOP), batteries.
+  GPS: satellites and HDOP on two small lines, lock level beside them in large bold.
+  Battery: voltage and current on two small lines, remaining % in large bold.
   `modeIndicators()` keeps only the multi‑vehicle selector.
 * Selectable flight modes: `kevaModeSettable()` in `CustomFirmwarePlugin.cc`.
 
