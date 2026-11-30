@@ -71,8 +71,9 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
     PWM 1000-2000. FW falls back to the VFR_HUD throttle in forward flight.
   * Position: Lat./Lon. 7 decimals, MGRS 1 m (`CustomPlugin::kevaMgrs`).
   * Wind dir./spd. with 8 / 12 m/s colour steps.
-  * Dist. to home; Dist. to GCS only with an NMEA GPS configured for the ground
-    station (AutoConnect NMEA port), otherwise "--".
+  * Dist.: to home, to the GCS, flown since arming (Flight). Direct: bearing
+    from the vehicle to home and to the GCS. GCS values only with an NMEA GPS
+    configured for the ground station (AutoConnect NMEA port), otherwise "--".
   * Target dials (click Alt. (Rel) / Air Spd. when flying; `KevaSetpointPopup.qml`,
     `KevaSetpointDial.qml`): multi-turn dial, 15 deg per step, mouse wheel / arrow
     keys one step, tap the number to type it, slide to confirm.

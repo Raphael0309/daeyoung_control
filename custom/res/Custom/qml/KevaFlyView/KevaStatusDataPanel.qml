@@ -2,11 +2,12 @@
  *
  * Daeyoung Ground Control - Status Data panel (UI deck slides 11 and 12)
  *
- * Block layout per slide 12 (5 columns, 2 rows):
+ * Block layout per slide 12, plus the Direct block (6 columns, 2 rows):
  *
- *   | Alt (Rel) | Air Spd.  |      | Lat. / Lon. / MGRS             |
- *   |-----------|-----------| Thr% |--------------------------------|
- *   | Comm.     | Gnd Spd.  |      | Wind dir/spd | Dist. home/GCS  |
+ *   | Alt (Rel) | Air Spd.  |      | Lat. / Lon. / MGRS                     |
+ *   |-----------|-----------| Thr% |----------------------------------------|
+ *   | Comm.     | Gnd Spd.  |      | Wind     | Dist.          | Direct      |
+ *   |           |           |      | dir/spd  | home/GCS/flight| home/GCS    |
  *
  * - Before a vehicle is connected every value shows "--".
  * - Comm.: share of good MAVLink packets over the last 5 s (bar):
@@ -16,8 +17,10 @@
  *   actuator parameters (see CustomPlugin::_motorPercents).
  * - Wind speed: 0-7.9 m/s Neon Green, 8-11.9 m/s Yellow, 12 m/s and above Red.
  * - Lat./Lon. with 7 decimals, MGRS with 1 m precision.
- * - Dist. to GCS needs an external GPS on the ground station (NMEA GPS set in
- *   Settings > Comm Links / AutoConnect); without it "--" (the PC's own
+ * - Dist.: to home, to the GCS and flown since arming (Flight).
+ * - Direct: bearing from the vehicle to home and to the GCS (deg, true north).
+ * - GCS distance / bearing need an external GPS on the ground station (NMEA GPS
+ *   set in Settings > Comm Links / AutoConnect); without it "--" (the PC's own
  *   network-based location is not accurate enough).
  * - Climb rate, roll, pitch and heading are shown in the HUD only.
  * - Alt. (Rel) and Air Spd. are target dials (click, turn or type, slide to
@@ -46,9 +49,9 @@ KevaPanelFrame {
     readonly property real  _unitPx:    Math.max(10, height * 0.06)
     readonly property real  _rowPx:     Math.max(10, height * 0.066)
     readonly property real  _rowH:      Math.floor((height - _pad * 3) / 2)
-    readonly property real  _innerW:    width - _pad * 6
-    // Column widths from the slide 12 block diagram (Wind / Dist. split evened out for the distance text)
-    readonly property var   _colFrac:   [ 0.205, 0.175, 0.285, 0.16, 0.175 ]
+    readonly property real  _innerW:    width - _pad * (_colFrac.length + 1)
+    // Column widths: slide 12 block diagram, with a sixth column for Direct
+    readonly property var   _colFrac:   [ 0.17, 0.155, 0.20, 0.165, 0.17, 0.14 ]
 
     // Whole pixels so the 1 px block borders stay sharp
     function _colW(i) { return Math.floor(_innerW * _colFrac[i]) }
@@ -108,6 +111,18 @@ KevaPanelFrame {
     readonly property bool  _gcsGps:    QGroundControl.settingsManager.autoConnectSettings.autoConnectNmeaPort.rawValue !== "Disabled"
                                         && QGroundControl.qgcPositionManger.gcsPosition.isValid
     readonly property real  _distGcs:   (vehicle && _gcsGps) ? _num(vehicle.distanceToGCS) : NaN
+    readonly property real  _distFlight: vehicle ? _num(vehicle.flightDistance) : NaN
+    readonly property real  _brgHome:   vehicle ? _num(vehicle.headingToHome) : NaN
+    readonly property real  _brgGcs: {
+        if (!vehicle || !_gcsGps || !_coordOk) {
+            return NaN
+        }
+        var gcs = QGroundControl.qgcPositionManger.gcsPosition
+        return _coord.distanceTo(gcs) > 1.0 ? _coord.azimuthTo(gcs) : NaN
+    }
+    function _bearingText(deg) {
+        return isNaN(deg) ? "--" : ("00" + (Math.round(deg) % 360)).slice(-3) + "°"
+    }
     readonly property var   _coord:     vehicle ? vehicle.coordinate : QtPositioning.coordinate()
     readonly property bool  _coordOk:   vehicle && _coord.isValid
 
@@ -386,7 +401,7 @@ KevaPanelFrame {
                         id:                     thrLabel
                         anchors.left:           parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        width:                  root._rowPx * 1.9
+                        width:                  root._rowPx * 1.6
                         text:                   modelData
                         color:                  root.kevaColors.deepSkyBlue
                         font.pixelSize:         root._rowPx * 0.9
@@ -396,7 +411,7 @@ KevaPanelFrame {
                         id:                     thrValue
                         anchors.right:          parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        width:                  root._rowPx * 3.2
+                        width:                  root._rowPx * 2.6
                         horizontalAlignment:    Text.AlignRight
                         text:                   isNaN(pct) ? "--" : pct.toFixed(0) + "%"
                         color:                  root._thrColor(pct)
@@ -418,7 +433,7 @@ KevaPanelFrame {
     }
 
     Cell {
-        x: _colX(3); y: _rowY(0); width: _colW(3) + _pad + _colW(4); height: _rowH
+        x: _colX(3); y: _rowY(0); width: _colX(5) + _colW(5) - _colX(3); height: _rowH
         title: qsTr("Position")
 
         Column {
@@ -447,11 +462,12 @@ KevaPanelFrame {
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            LabelValue { label: qsTr("Dir."); value: isNaN(root._windDir) ? "--" : root._windDir.toFixed(0) + "°" }
+            LabelValue { label: qsTr("Dir."); value: isNaN(root._windDir) ? "--" : root._windDir.toFixed(0) + "°"; px: root._rowPx * 0.85 }
             LabelValue {
                 label:      qsTr("Spd.")
                 value:      isNaN(root._windSpd) ? "--" : root._windSpd.toFixed(1) + " m/s"
                 valueColor: root._windColor(root._windSpd)
+                px:         root._rowPx * 0.85
             }
         }
     }
@@ -465,8 +481,23 @@ KevaPanelFrame {
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            LabelValue { label: qsTr("Home"); value: root._distText(root._distHome); px: root._rowPx * 0.88 }
-            LabelValue { label: qsTr("GCS");  value: root._distText(root._distGcs);  px: root._rowPx * 0.88 }
+            LabelValue { label: qsTr("Home");   value: root._distText(root._distHome);   px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("GCS");    value: root._distText(root._distGcs);    px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("Flight"); value: root._distText(root._distFlight); px: root._rowPx * 0.85 }
+        }
+    }
+
+    Cell {
+        x: _colX(5); y: _rowY(1); width: _colW(5); height: _rowH
+        title: qsTr("Direct")
+
+        Column {
+            anchors.left:           parent.left
+            anchors.right:          parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            LabelValue { label: qsTr("Home"); value: root._bearingText(root._brgHome); px: root._rowPx * 0.85 }
+            LabelValue { label: qsTr("GCS");  value: root._bearingText(root._brgGcs);  px: root._rowPx * 0.85 }
         }
     }
 
