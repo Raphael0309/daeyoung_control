@@ -126,6 +126,7 @@ public:
 signals:
     void kevaMotorOutputsChanged();
 
+public:
 #ifdef KEVA_EDITION_MIL
     /// Login session of the secured edition (role, user ID). Valid after init().
     KevaSecurity::AuthManager *authManager() const { return _auth; }
