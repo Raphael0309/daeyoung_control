@@ -19,7 +19,9 @@
  * - Wind speed: 0-7.9 m/s Neon Green, 8-11.9 m/s Yellow, 12 m/s and above Red.
  * - Lat./Lon. with 7 decimals, MGRS with 1 m precision.
  * - Dist.: to home, to the GCS and flown since arming (Flight).
- * - Direct: bearing from the vehicle to home and to the GCS (deg, true north).
+ * - Direct: Home = bearing from home to the vehicle; GCS = bearing from the
+ *   vehicle to the GCS; Next WP = bearing from the vehicle to the waypoint
+ *   (deg, true north).
  * - Next WP (Dist. and Direct): current mission waypoint, in Mission mode only.
  * - GCS distance / bearing need an external GPS on the ground station (NMEA GPS
  *   set in Settings > Comm Links / AutoConnect); without it "--" (the PC's own
@@ -115,7 +117,14 @@ KevaPanelFrame {
                                         && QGroundControl.qgcPositionManger.gcsPosition.isValid
     readonly property real  _distGcs:   (vehicle && _gcsGps) ? _num(vehicle.distanceToGCS) : NaN
     readonly property real  _distFlight: vehicle ? _num(vehicle.flightDistance) : NaN
-    readonly property real  _brgHome:   vehicle ? _num(vehicle.headingToHome) : NaN
+    // Where the vehicle is seen from home (not the direction back to home)
+    readonly property real  _brgHome: {
+        if (!_coordOk || !vehicle.homePosition.isValid) {
+            return NaN
+        }
+        var home = vehicle.homePosition
+        return home.distanceTo(_coord) > 1.0 ? home.azimuthTo(_coord) : NaN
+    }
     readonly property real  _brgGcs: {
         if (!vehicle || !_gcsGps || !_coordOk) {
             return NaN
