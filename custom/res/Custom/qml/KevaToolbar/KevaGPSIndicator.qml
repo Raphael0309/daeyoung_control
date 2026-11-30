@@ -66,12 +66,12 @@ Item {
 
             QGCLabel {
                 color:          control.stateColor
-                font.pointSize: ScreenTools.defaultFontPointSize
+                font.pointSize: ScreenTools.defaultFontPointSize * 0.9
                 text:           qsTr("Sat %1").arg(isNaN(control.satellites) || control.satellites < 0 ? "-" : control.satellites.toFixed(0))
             }
             QGCLabel {
                 color:          control.stateColor
-                font.pointSize: ScreenTools.defaultFontPointSize
+                font.pointSize: ScreenTools.defaultFontPointSize * 0.9
                 text:           qsTr("HDOP %1").arg(isNaN(control.hdop) ? "-" : control.hdop.toFixed(1))
             }
         }

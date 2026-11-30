@@ -73,13 +73,13 @@ Item {
                     QGCLabel {
                         anchors.right:  parent.right
                         color:          batteryBlock.stateColor
-                        font.pointSize: ScreenTools.defaultFontPointSize
+                        font.pointSize: ScreenTools.defaultFontPointSize * 0.9
                         text:           control.valueText(batteryBlock.battery.voltage, 1, "V")
                     }
                     QGCLabel {
                         anchors.right:  parent.right
                         color:          batteryBlock.stateColor
-                        font.pointSize: ScreenTools.defaultFontPointSize
+                        font.pointSize: ScreenTools.defaultFontPointSize * 0.9
                         text:           control.valueText(batteryBlock.battery.current, 1, "A")
                     }
                 }
