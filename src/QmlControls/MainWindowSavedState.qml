@@ -29,6 +29,7 @@ Item {
         property int width
         property int height
         property int visibility
+        property string kevaScreenName      // KEVA custom build: monitor used last time (full screen)
     }
 
     function _setDefaultDesktopWindowSize() {
@@ -41,6 +42,15 @@ Item {
             window.width = ScreenTools.screenWidth
             window.height = ScreenTools.screenHeight
         } else if (ScreenTools.isMobile) {
+            window.showFullScreen();
+        } else if (QGroundControl.corePlugin.kevaFullScreen) {
+            // KEVA custom build: no title bar - full screen on the monitor used last time
+            for (var i = 0; i < Qt.application.screens.length; i++) {
+                if (Qt.application.screens[i].name === s.kevaScreenName) {
+                    window.screen = Qt.application.screens[i]
+                    break
+                }
+            }
             window.showFullScreen();
         } else if (QGroundControl.corePlugin.options.enableSaveMainWindowPosition) {
             window.minimumWidth = Math.min(ScreenTools.defaultFontPixelWidth * 100, Screen.width)
@@ -65,7 +75,14 @@ Item {
         function onYChanged()           { if(_enabled) saveSettingsTimer.restart() }
         function onWidthChanged()       { if(_enabled) saveSettingsTimer.restart() }
         function onHeightChanged()      { if(_enabled) saveSettingsTimer.restart() }
-        function onVisibilityChanged()  { if(_enabled) saveSettingsTimer.restart() }
+        function onVisibilityChanged()  {
+            if(_enabled) saveSettingsTimer.restart()
+            // KEVA custom build: back to full screen after a restore from the taskbar (or Win+Down)
+            if (QGroundControl.corePlugin.kevaFullScreen && !ScreenTools.isMobile &&
+                    (window.visibility === ApplicationWindow.Windowed || window.visibility === ApplicationWindow.Maximized)) {
+                Qt.callLater(window.showFullScreen)
+            }
+        }
     }
 
     Timer {
@@ -87,6 +104,9 @@ Item {
                 break;
             case ApplicationWindow.FullScreen:
                 s.visibility = window.visibility;
+                if (window.screen) {
+                    s.kevaScreenName = window.screen.name;     // KEVA custom build
+                }
                 break;
             case ApplicationWindow.Maximized:
                 s.visibility = window.visibility;

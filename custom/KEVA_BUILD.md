@@ -103,6 +103,11 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   height AMSL (`KevaCursorReadout.qml`, `KevaCursorTracker.qml` hover only;
   terrain via `CustomPlugin::kevaRequestTerrain`: tile cache first, then QGC's
   terrain service after the mouse rests 200 ms; "--" offline / uncached).
+* Window: full screen without title bar on the desktop (last used monitor). The logo
+  menu has Minimize and Exit Application. Exit runs QGC's close checks (unsaved mission,
+  pending parameter writes, connected vehicles); with an armed vehicle the confirmation
+  warns about the link-loss failsafe but does not block. Alt+F4 takes the same path.
+  MIL writes LOGOUT to the audit log on exit.
 * Map labels in English (`KEVA_FORCE_ENGLISH` in `MapProvider.cpp`, Google `hl=en`).
   Tiles already in the cache keep their old labels until the cache is cleared.
 
@@ -182,6 +187,10 @@ Kept to small, marked (`KEVA custom build`) hooks so upstream merges stay easy:
 * `src/QmlControls/PipState.qml` – full view bottom margin = `fullItemBottomInset`
 * `src/QtLocationPlugin/Providers/MapProvider.cpp` – map label language English
 * `src/FlightDisplay/FlyViewMap.qml` – map click menu also shows MGRS
+* `src/QmlControls/MainWindowSavedState.qml` – full screen at start on the last used
+  monitor, back to full screen after a restore (`CustomPlugin::kevaFullScreen`)
+* `src/UI/MainWindow.qml` – logo menu: Minimize and Exit Application (Exit goes through
+  the normal close checks); armed-vehicle warning in the exit confirmation
 * `src/QmlControls/PlanView.qml` – leg distance labels, cursor tracker and cursor
   readout (parts in `custom/res/Custom/qml/KevaPlanView/`)
 * `src/FlightDisplay/GuidedActionConfirm.qml`, `src/QmlControls/SliderSwitch.qml`,

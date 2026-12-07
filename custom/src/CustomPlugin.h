@@ -79,6 +79,8 @@ class CustomPlugin : public QGCCorePlugin
     Q_PROPERTY(bool     kevaCanConfigureVehicle READ kevaCanConfigureVehicle    CONSTANT)
     // Brand colours for QML parts the QGC palette has no slot for (see KevaTheme.h)
     Q_PROPERTY(QVariantMap kevaColors           READ kevaColors                 CONSTANT)
+    // Desktop window runs full screen (no title bar); Minimize / Exit Application are in the logo menu
+    Q_PROPERTY(bool kevaFullScreen              READ kevaFullScreen             CONSTANT)
     // Status Data panel Thr%: [FW, M1, M2, M3, M4] output in percent (NaN = unknown),
     // from SERVO_OUTPUT_RAW of the active vehicle scaled with its actuator parameters.
     // Empty when no data for 3 s.
@@ -118,6 +120,7 @@ public:
     QVariantMap kevaColors          () const;
     Q_INVOKABLE bool kevaSettingsPageAllowed(const QString &pageUrl) const;
     QVariantList kevaMotorOutputs   () const { return _motorOutputs; }
+    bool kevaFullScreen             () const { return true; }
     /// MGRS with 1 m precision, e.g. "52S CG 16486 58021"; empty for an invalid coordinate.
     Q_INVOKABLE QString kevaMgrs(const QGeoCoordinate &coord) const;
     QVariantMap kevaSetpointLimits  () const;

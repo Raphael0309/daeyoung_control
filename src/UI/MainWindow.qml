@@ -254,10 +254,23 @@ ApplicationWindow {
         return true
     }
 
+    // KEVA custom build: stronger warning (not a block) when a vehicle is armed
+    function _anyVehicleArmed() {
+        var vehicles = QGroundControl.multiVehicleManager.vehicles
+        for (var i = 0; i < vehicles.count; i++) {
+            if (vehicles.get(i).armed) {
+                return true
+            }
+        }
+        return false
+    }
+
     function checkForActiveConnections() {
         if (QGroundControl.multiVehicleManager.activeVehicle) {
             mainWindow.showMessageDialog(closeDialogTitle,
-                qsTr("There are still active connections to vehicles. Are you sure you want to exit?"),
+                _anyVehicleArmed() ?
+                    qsTr("WARNING: a vehicle is ARMED.<br><br>Exiting ends the ground control link: the vehicle will run its link-loss failsafe.<br><br>Exit anyway?") :
+                    qsTr("There are still active connections to vehicles. Are you sure you want to exit?"),
                 Dialog.Yes | Dialog.No,
                 function() { _closeChecksToSkip |= _skipActiveConnectionsCheckMask; performCloseChecks() })
             return false
@@ -411,16 +424,40 @@ ApplicationWindow {
                             }
                         }
 
+                        // KEVA custom build: no title bar (full screen), so Minimize and Exit live here
+                        SubMenuButton {
+                            id:                 minimizeButton
+                            height:             toolSelectDialog._toolButtonHeight
+                            Layout.fillWidth:   true
+                            text:               qsTr("Minimize")
+                            imageResource:      "/res/chevron-down.svg"
+                            visible:            QGroundControl.corePlugin.kevaFullScreen === true && !ScreenTools.isMobile
+                            onClicked: {
+                                drawer.close()
+                                mainWindow.showMinimized()
+                            }
+                        }
+
                         SubMenuButton {
                             id:                 closeButton
                             height:             toolSelectDialog._toolButtonHeight
                             Layout.fillWidth:   true
-                            text:               qsTr("Close %1").arg(QGroundControl.appName)
+                            text:               QGroundControl.corePlugin.kevaFullScreen === true ? qsTr("Exit Application") : qsTr("Close %1").arg(QGroundControl.appName)
                             imageResource:      "/res/cancel.svg"
-                            visible:            mainWindow.visibility === Window.FullScreen
+                            visible:            mainWindow.visibility === Window.FullScreen || QGroundControl.corePlugin.kevaFullScreen === true
                             onClicked: {
                                 if (mainWindow.allowViewSwitch()) {
-                                    mainWindow.finishCloseProcess()
+                                    drawer.close()
+                                    // KEVA custom build: same path as Alt+F4, so the unsaved mission / pending
+                                    // parameter / connected vehicle (armed warning) checks run first
+                                    if (QGroundControl.multiVehicleManager.activeVehicle) {
+                                        mainWindow.close()
+                                    } else {
+                                        mainWindow.showMessageDialog(closeDialogTitle,
+                                            qsTr("Exit the application?"),
+                                            Dialog.Yes | Dialog.No,
+                                            function() { mainWindow.close() })
+                                    }
                                 }
                             }
                         }
