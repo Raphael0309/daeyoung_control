@@ -61,11 +61,23 @@ constexpr KevaOutputGroup kKevaOutputGroups[] = {
 constexpr int    kKevaMaxOutputs        = 16;
 constexpr int    kKevaServoPorts        = 2;
 constexpr int    kKevaMotorFunction1    = 101;      // PX4 output function "Motor 1"
-// Used until the parameters are loaded (or when no group drives Motor 1): port 0, PWM
-constexpr int    kKevaFwOutput          = 5;
-constexpr int    kKevaMcOutputs[4]      = { 1, 2, 3, 4 };
-constexpr double kKevaPwmMin            = 1000.0;   // 0 %
-constexpr double kKevaPwmMax            = 2000.0;   // 100 %
+// Used when the vehicle's parameters are not available: telemetry log replay and high latency links
+// never load them, and a live link has none for the first seconds. KEVA_7 airframe 13001 layout
+// (FMU-v5 with IO board): Motor 1-4 = PWM_AUX 1-4 (port 1), Motor 5 (pusher) = PWM_MAIN 3 (port 0).
+struct KevaFallbackOutput {
+    int    port;
+    int    channel;     // 1-based
+    double minOut;
+    double maxOut;
+};
+constexpr KevaFallbackOutput kKevaFallbackOutputs[6] = {
+    { 0, 0, 0.0,    0.0    },   // unused (index 0)
+    { 1, 1, 1150.0, 2000.0 },   // Motor 1
+    { 1, 2, 1150.0, 2000.0 },   // Motor 2
+    { 1, 3, 1150.0, 2000.0 },   // Motor 3
+    { 1, 4, 1150.0, 2000.0 },   // Motor 4
+    { 0, 3, 1100.0, 1900.0 },   // Motor 5 (pusher)
+};
 constexpr qint64 kKevaMotorStaleMs      = 3000;
 
 // Status Data panel target dials (UI deck slide 11, review decisions)
@@ -658,14 +670,14 @@ QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle) const
         }
     }
 
-    if (!mapped && portFresh(0)) {
-        auto pwmPercent = [&](int output) -> double {
-            const uint16_t v = _servoPortValues[0][output - 1];
-            return (v == 0 || v == UINT16_MAX) ? nan : percent(v, kKevaPwmMin, kKevaPwmMax);
-        };
-        motor[5] = pwmPercent(kKevaFwOutput);
-        for (int i = 0; i < 4; i++) {
-            motor[i + 1] = pwmPercent(kKevaMcOutputs[i]);
+    if (!mapped) {
+        for (int m = 1; m <= 5; m++) {
+            const KevaFallbackOutput &out = kKevaFallbackOutputs[m];
+            if (!portFresh(out.port)) {
+                continue;   // e.g. a telemetry-radio log has no port 1 (AUX): show "--", not another output
+            }
+            const uint16_t v = _servoPortValues[out.port][out.channel - 1];
+            motor[m] = (v == 0 || v == UINT16_MAX) ? nan : percent(v, out.minOut, out.maxOut);
         }
     }
 

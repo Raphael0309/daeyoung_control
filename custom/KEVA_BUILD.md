@@ -83,7 +83,10 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
     `configure_stream_local("SERVO_OUTPUT_RAW_1", 1.0f);` to the Normal profile in
     `src/modules/mavlink/mavlink_main.cpp` of the PX4 fork). Over USB (Config
     profile) both ports are streamed.
-    Until the parameters are loaded: port 0 outputs 1-4 / 5, PWM 1000-2000.
+    Without parameters (telemetry log replay and high latency links never load
+    them; a live link for its first seconds) the KEVA_7 layout is assumed:
+    M1-M4 = port 1 outputs 1-4 at 1150-2000, FW = port 0 output 3 at 1100-1900.
+    A log recorded over the telemetry radio has no port 1, so M1-M4 show "--".
     FW falls back to the VFR_HUD throttle in forward flight.
   * Position: Lat./Lon. 7 decimals, MGRS 1 m (`CustomPlugin::kevaMgrs`).
   * Wind dir./spd. with 8 / 12 m/s colour steps.
