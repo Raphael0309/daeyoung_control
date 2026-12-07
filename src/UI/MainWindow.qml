@@ -254,6 +254,21 @@ ApplicationWindow {
         return true
     }
 
+    // KEVA custom build: Exit Application (logo menu). Same path as Alt+F4, so the unsaved mission /
+    // pending parameter / connected vehicle (armed warning) checks run first. Lives here, not in the
+    // menu: the menu is destroyed when its drawer closes, and a dialog callback created there
+    // would no longer run.
+    function kevaRequestExit() {
+        if (QGroundControl.multiVehicleManager.activeVehicle) {
+            mainWindow.close()
+        } else {
+            mainWindow.showMessageDialog(closeDialogTitle,
+                qsTr("Exit the application?"),
+                Dialog.Yes | Dialog.No,
+                function() { mainWindow.close() })
+        }
+    }
+
     // KEVA custom build: stronger warning (not a block) when a vehicle is armed
     function _anyVehicleArmed() {
         var vehicles = QGroundControl.multiVehicleManager.vehicles
@@ -448,16 +463,9 @@ ApplicationWindow {
                             onClicked: {
                                 if (mainWindow.allowViewSwitch()) {
                                     drawer.close()
-                                    // KEVA custom build: same path as Alt+F4, so the unsaved mission / pending
-                                    // parameter / connected vehicle (armed warning) checks run first
-                                    if (QGroundControl.multiVehicleManager.activeVehicle) {
-                                        mainWindow.close()
-                                    } else {
-                                        mainWindow.showMessageDialog(closeDialogTitle,
-                                            qsTr("Exit the application?"),
-                                            Dialog.Yes | Dialog.No,
-                                            function() { mainWindow.close() })
-                                    }
+                                    // KEVA custom build: handled at main window level - this menu (and anything
+                                    // created in it) is destroyed when the drawer closes
+                                    mainWindow.kevaRequestExit()
                                 }
                             }
                         }
