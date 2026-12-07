@@ -7,8 +7,13 @@ Related documents in `custom/docs/`: `RELEASE_NOTES.md` (release notes, Korean),
 ## Editions
 
 One source tree builds two products. Choose the edition with the CMake cache
-variable `KEVA_EDITION` (Qt Creator: Projects → Build → CMake → Current
-Configuration, or `-DKEVA_EDITION=COM` on the command line).
+variable `KEVA_EDITION` (`-DKEVA_EDITION=COM` on the command line; in Qt Creator put it
+in Projects → Build → CMake → **Initial Configuration** — values only changed under
+"Current Configuration" are lost when the build folder is emptied).
+If `KEVA_EDITION` is not given, it is taken from the build folder name: a `_COM` / `_MIL`
+part (e.g. `Desktop_Qt_6_8_3_MSVC2022_64bit_Release_COM`) selects the edition, otherwise
+MIL with a CMake warning. A warning is also shown when the folder name and
+`KEVA_EDITION` disagree. The CMake output line `KEVA: edition=...` shows what is built.
 
 | | MIL (default) | COM |
 |---|---|---|

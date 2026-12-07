@@ -5,11 +5,39 @@
 # Product edition
 #   MIL : secured edition (login, account policy, audit log)
 #   COM : commercial edition (no security module compiled in)
-set(KEVA_EDITION "MIL" CACHE STRING "Product edition: MIL (secured) or COM (commercial)")
+#
+# Pass -DKEVA_EDITION=MIL|COM. When it is not given (e.g. Qt Creator re-configures an
+# emptied build folder from its "Initial Configuration"), the edition is taken from the
+# build folder name: a "_COM" / "_MIL" part (Desktop_Qt_6_8_3_MSVC2022_64bit_Release_COM)
+# selects it; otherwise MIL with a warning.
+get_filename_component(_kevaBuildDirName "${CMAKE_BINARY_DIR}" NAME)
+string(TOUPPER "${_kevaBuildDirName}" _kevaBuildDirName)
+set(_kevaDirEdition "")
+if(_kevaBuildDirName MATCHES "(^|[_.-])COM($|[_.-])")
+    set(_kevaDirEdition "COM")
+elseif(_kevaBuildDirName MATCHES "(^|[_.-])MIL($|[_.-])")
+    set(_kevaDirEdition "MIL")
+endif()
+
+if(NOT DEFINED KEVA_EDITION)
+    if(_kevaDirEdition)
+        set(_kevaDefaultEdition "${_kevaDirEdition}")
+        message(STATUS "KEVA: KEVA_EDITION not given, using ${_kevaDirEdition} from the build folder name")
+    else()
+        set(_kevaDefaultEdition "MIL")
+        message(WARNING "KEVA: KEVA_EDITION not given and the build folder name has no _MIL/_COM part: building MIL. "
+                        "Add -DKEVA_EDITION=MIL or -DKEVA_EDITION=COM to the CMake configuration.")
+    endif()
+    set(KEVA_EDITION "${_kevaDefaultEdition}" CACHE STRING "Product edition: MIL (secured) or COM (commercial)")
+endif()
 set_property(CACHE KEVA_EDITION PROPERTY STRINGS MIL COM)
 string(TOUPPER "${KEVA_EDITION}" KEVA_EDITION)
 if(NOT KEVA_EDITION MATCHES "^(MIL|COM)$")
     message(FATAL_ERROR "KEVA_EDITION must be MIL or COM (got '${KEVA_EDITION}')")
+endif()
+if(_kevaDirEdition AND NOT _kevaDirEdition STREQUAL KEVA_EDITION)
+    message(WARNING "KEVA: building ${KEVA_EDITION} in a build folder named for ${_kevaDirEdition} (${CMAKE_BINARY_DIR}). "
+                    "Check KEVA_EDITION in the CMake configuration.")
 endif()
 
 # Product version shown to users (independent of upstream QGC tags)
