@@ -78,10 +78,56 @@ Item {
         function onVisibilityChanged()  {
             if(_enabled) saveSettingsTimer.restart()
             // KEVA custom build: back to full screen after a restore from the taskbar (or Win+Down)
-            if (QGroundControl.corePlugin.kevaFullScreen && !ScreenTools.isMobile &&
-                    (window.visibility === ApplicationWindow.Windowed || window.visibility === ApplicationWindow.Maximized)) {
-                Qt.callLater(window.showFullScreen)
+            if (_kevaFullScreen) {
+                if (window.visibility === ApplicationWindow.Minimized) {
+                    _kevaWasMinimized = true
+                    _kevaRestoreAttempts = 0
+                } else if (window.visibility !== ApplicationWindow.Hidden) {
+                    if (_kevaWasMinimized || window.visibility !== ApplicationWindow.FullScreen) {
+                        _kevaWasMinimized = false
+                        _kevaRestoreTimer.restart()
+                    }
+                }
             }
+        }
+        // KEVA custom build: Windows can bring a minimized full-screen window back at its (never used,
+        // small) normal size while Qt still reports FullScreen; check the size when it becomes active
+        function onActiveChanged() {
+            if (_kevaFullScreen && window.active && window.visibility !== ApplicationWindow.Minimized && _kevaTooSmall()) {
+                _kevaRestoreAttempts = 0
+                _kevaRestoreTimer.restart()
+            }
+        }
+    }
+
+    // KEVA custom build: full screen restore
+    readonly property bool _kevaFullScreen: QGroundControl.corePlugin.kevaFullScreen === true && !ScreenTools.isMobile && !ScreenTools.fakeMobile
+    property bool _kevaWasMinimized: false
+    property int  _kevaRestoreAttempts: 0     // at most 2 per restore, so an odd screen size cannot loop
+
+    function _kevaTooSmall() {
+        return window.screen && (window.width < window.screen.width - 1 || window.height < window.screen.height - 1)
+    }
+
+    // Short delay so Windows has finished its own restore; leaving full screen first makes Qt
+    // apply full screen again even when it believes the window is already full screen
+    Timer {
+        id:             _kevaRestoreTimer
+        interval:       150
+        repeat:         false
+        onTriggered: {
+            if (window.visibility === ApplicationWindow.Minimized) {
+                return
+            }
+            if (window.visibility === ApplicationWindow.FullScreen && !_kevaTooSmall()) {
+                return
+            }
+            if (_kevaRestoreAttempts >= 2) {
+                return
+            }
+            _kevaRestoreAttempts++
+            window.showNormal()
+            window.showFullScreen()
         }
     }
 
