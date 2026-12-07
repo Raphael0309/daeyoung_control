@@ -72,12 +72,19 @@ The product version comes from `KEVA_PRODUCT_VERSION` (default `1.0.1`) in
   * Comm.: good MAVLink packets over the last 5 s (from the vehicle's received /
     lost counters), bar and %, 70/50/30 % colour steps.
   * Thr%: FW and M1-M4 in % with 60/80 % colour steps. Values come from
-    SERVO_OUTPUT_RAW port 0 (PX4 streams it at 1 Hz), scaled with the vehicle's
-    actuator parameters: the first output group of SIM_GZ_EC (SITL), PWM_MAIN,
-    PWM_AUX, DSHOT, UAVCAN_EC that drives Motor 1 is used; `<group>_FUNCn` 101-105
-    gives Motor 1-5 (M1-M4 and the pusher = FW), `<group>_MINn/_MAXn` 0 / 100 %.
-    Stopped motors show 0 %. Until the parameters are loaded: outputs 1-4 / 5,
-    PWM 1000-2000. FW falls back to the VFR_HUD throttle in forward flight.
+    SERVO_OUTPUT_RAW, scaled with the vehicle's actuator parameters. Each motor is
+    looked up on its own in SIM_GZ_EC (SITL), PWM_MAIN, PWM_AUX, DSHOT, UAVCAN_EC:
+    `<group>_FUNCn` 101-105 gives Motor 1-5 (M1-M4 and the pusher = FW),
+    `<group>_MINn/_MAXn` 0 / 100 % (KEVA_7: M1-M4 on PWM_AUX 1-4, 1150-2000;
+    FW on PWM_MAIN 3, 1100-1900). Stopped motors show 0 %.
+    Port: with an IO board MAIN = port 0, AUX = port 1; otherwise port 0.
+    **PX4's Normal MAVLink profile streams port 0 only**, so M1-M4 on AUX show "--"
+    over telemetry until the vehicle also streams SERVO_OUTPUT_RAW_1 (e.g. add
+    `configure_stream_local("SERVO_OUTPUT_RAW_1", 1.0f);` to the Normal profile in
+    `src/modules/mavlink/mavlink_main.cpp` of the PX4 fork). Over USB (Config
+    profile) both ports are streamed.
+    Until the parameters are loaded: port 0 outputs 1-4 / 5, PWM 1000-2000.
+    FW falls back to the VFR_HUD throttle in forward flight.
   * Position: Lat./Lon. 7 decimals, MGRS 1 m (`CustomPlugin::kevaMgrs`).
   * Wind dir./spd. with 8 / 12 m/s colour steps.
   * Dist.: to home, to the GCS, flown since arming (Flight), to the next

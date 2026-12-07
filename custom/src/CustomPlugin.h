@@ -150,7 +150,7 @@ private slots:
 private:
     void _addSettingsEntry(const QString& title, const char* qmlFile, const char* iconFile = nullptr);
     void _checkMotorOutputs();
-    QVariantList _motorPercents(Vehicle *vehicle, const uint16_t *values) const;
+    QVariantList _motorPercents(Vehicle *vehicle) const;
 
 private:
     CustomOptions*  _options = nullptr;
@@ -160,6 +160,8 @@ private:
     QVariantList    _motorOutputs;
     QElapsedTimer   _motorOutputsAge;
     QPointer<Vehicle> _motorOutputsVehicle;
+    uint16_t        _servoPortValues[2][16] = {};     // last SERVO_OUTPUT_RAW per port (0 / 1)
+    QElapsedTimer   _servoPortAge[2];
     double          _cursorTerrain = std::numeric_limits<double>::quiet_NaN();
     QGeoCoordinate  _cursorTerrainCoord;
     quint64         _cursorTerrainSeq = 0;

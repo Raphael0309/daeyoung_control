@@ -31,29 +31,37 @@
 #include "Fact.h"
 #include <QtCore/QRegularExpression>
 #include <QtCore/QTimer>
+#include <algorithm>
 #include <cmath>
 
 namespace {
-// Status Data panel Thr% (UI deck slide 11), from SERVO_OUTPUT_RAW port 0 (PX4 streams it at 1 Hz
-// to a GCS). PX4 actuator configuration decides which output drives which motor and its range:
+// Status Data panel Thr% (UI deck slide 11), from SERVO_OUTPUT_RAW. PX4 actuator configuration
+// decides which output drives which motor and its range:
 //   <group>_FUNC<n> = 101..105 (Motor 1..5), <group>_MIN<n> / _MAX<n> = output for 0 % / 100 %.
-// Motors 1-4 are the multicopter motors, Motor 5 the pusher (FW) of a standard VTOL. The first group
-// below that drives Motor 1 is taken as the one reported in port 0.
+// Motors 1-4 are the multicopter motors, Motor 5 the pusher (FW) of a standard VTOL. Each motor is
+// looked up on its own, so motors may sit in different groups (KEVA_7: MC motors on PWM_AUX 1-4,
+// pusher on PWM_MAIN 3).
+// SERVO_OUTPUT_RAW "port" = PX4 output driver instance. With an IO board (PWM_MAIN and PWM_AUX both
+// present) MAIN (px4io, started first) is port 0 and AUX (FMU) is port 1; otherwise every group is
+// port 0. PX4's Normal MAVLink profile streams port 0 only: port 1 needs
+// "mavlink stream -s SERVO_OUTPUT_RAW_1" on the vehicle (USB / Config profile streams both).
 struct KevaOutputGroup {
     const char *prefix;
     double      defaultMin;
     double      defaultMax;
+    bool        auxOfIo;        // FMU outputs next to an IO board -> port 1
 };
 constexpr KevaOutputGroup kKevaOutputGroups[] = {
-    { "SIM_GZ_EC",  0.0,    1000.0 },   // Gazebo SITL ESCs
-    { "PWM_MAIN",   1000.0, 2000.0 },   // PWM (IO / FMU main outputs)
-    { "PWM_AUX",    1000.0, 2000.0 },
-    { "DSHOT",      1.0,    1999.0 },
-    { "UAVCAN_EC",  1.0,    8191.0 },
+    { "SIM_GZ_EC",  0.0,    1000.0, false },    // Gazebo SITL ESCs
+    { "PWM_MAIN",   1000.0, 2000.0, false },    // PWM (IO main, or FMU without IO)
+    { "PWM_AUX",    1000.0, 2000.0, true  },    // PWM (FMU next to IO)
+    { "DSHOT",      1.0,    1999.0, true  },
+    { "UAVCAN_EC",  1.0,    8191.0, false },
 };
 constexpr int    kKevaMaxOutputs        = 16;
+constexpr int    kKevaServoPorts        = 2;
 constexpr int    kKevaMotorFunction1    = 101;      // PX4 output function "Motor 1"
-// Used until the parameters are loaded (or when no group drives Motor 1)
+// Used until the parameters are loaded (or when no group drives Motor 1): port 0, PWM
 constexpr int    kKevaFwOutput          = 5;
 constexpr int    kKevaMcOutputs[4]      = { 1, 2, 3, 4 };
 constexpr double kKevaPwmMin            = 1000.0;   // 0 %
@@ -578,25 +586,35 @@ bool CustomPlugin::mavlinkMessage(Vehicle *vehicle, LinkInterface *link, const m
     if (message.msgid == MAVLINK_MSG_ID_SERVO_OUTPUT_RAW && vehicle && vehicle == MultiVehicleManager::instance()->activeVehicle()) {
         mavlink_servo_output_raw_t raw;
         mavlink_msg_servo_output_raw_decode(&message, &raw);
-        if (raw.port == 0) {
+        if (raw.port < kKevaServoPorts) {
+            if (_motorOutputsVehicle != vehicle) {
+                for (int p = 0; p < kKevaServoPorts; p++) {
+                    _servoPortAge[p].invalidate();
+                }
+            }
             const uint16_t values[kKevaMaxOutputs] = {
                 raw.servo1_raw,  raw.servo2_raw,  raw.servo3_raw,  raw.servo4_raw,
                 raw.servo5_raw,  raw.servo6_raw,  raw.servo7_raw,  raw.servo8_raw,
                 raw.servo9_raw,  raw.servo10_raw, raw.servo11_raw, raw.servo12_raw,
                 raw.servo13_raw, raw.servo14_raw, raw.servo15_raw, raw.servo16_raw };
-            _motorOutputs = _motorPercents(vehicle, values);
+            std::copy(values, values + kKevaMaxOutputs, _servoPortValues[raw.port]);
+            _servoPortAge[raw.port].start();
             _motorOutputsVehicle = vehicle;
             _motorOutputsAge.start();
+            _motorOutputs = _motorPercents(vehicle);
             emit kevaMotorOutputsChanged();
         }
     }
     return QGCCorePlugin::mavlinkMessage(vehicle, link, message);
 }
 
-// [FW, M1, M2, M3, M4] in percent, NaN where unknown
-QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle, const uint16_t *values) const
+// [FW, M1, M2, M3, M4] in percent, NaN where unknown (motor not found, or its port not received)
+QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle) const
 {
     const double nan = std::nan("");
+    auto portFresh = [this](int port) {
+        return _servoPortAge[port].isValid() && _servoPortAge[port].elapsed() <= kKevaMotorStaleMs;
+    };
     auto percent = [](double v, double minOut, double maxOut) -> double {
         if (maxOut <= minOut) {
             return std::nan("");
@@ -606,6 +624,7 @@ QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle, const uint16_t *valu
     };
 
     double motor[6] = { nan, nan, nan, nan, nan, nan };    // index 1..5 = Motor 1..5
+    bool found[6] = { false, false, false, false, false, false };
     bool mapped = false;
 
     ParameterManager *params = vehicle->parameterManager();
@@ -614,33 +633,34 @@ QVariantList CustomPlugin::_motorPercents(Vehicle *vehicle, const uint16_t *valu
         auto paramValue = [&](const QString &name, double fallback) -> double {
             return params->parameterExists(compId, name) ? params->getParameter(compId, name)->rawValue().toDouble() : fallback;
         };
+        const bool ioBoard = params->parameterExists(compId, QStringLiteral("PWM_MAIN_FUNC1")) &&
+                             params->parameterExists(compId, QStringLiteral("PWM_AUX_FUNC1"));
         for (const KevaOutputGroup &group : kKevaOutputGroups) {
             const QString prefix = QString::fromLatin1(group.prefix);
-            int functions[kKevaMaxOutputs];
-            bool hasMotor1 = false;
-            for (int ch = 0; ch < kKevaMaxOutputs; ch++) {
-                functions[ch] = static_cast<int>(paramValue(QStringLiteral("%1_FUNC%2").arg(prefix).arg(ch + 1), 0));
-                hasMotor1 |= (functions[ch] == kKevaMotorFunction1);
-            }
-            if (!hasMotor1) {
+            if (!params->parameterExists(compId, QStringLiteral("%1_FUNC1").arg(prefix))) {
                 continue;
             }
+            const int port = (group.auxOfIo && ioBoard) ? 1 : 0;
             for (int ch = 0; ch < kKevaMaxOutputs; ch++) {
-                const int motorIndex = functions[ch] - kKevaMotorFunction1 + 1;
-                if (motorIndex >= 1 && motorIndex <= 5) {
+                const int function = static_cast<int>(paramValue(QStringLiteral("%1_FUNC%2").arg(prefix).arg(ch + 1), 0));
+                const int motorIndex = function - kKevaMotorFunction1 + 1;
+                if (motorIndex < 1 || motorIndex > 5 || found[motorIndex]) {
+                    continue;
+                }
+                found[motorIndex] = true;
+                mapped = true;
+                if (portFresh(port)) {
                     const double minOut = paramValue(QStringLiteral("%1_MIN%2").arg(prefix).arg(ch + 1), group.defaultMin);
                     const double maxOut = paramValue(QStringLiteral("%1_MAX%2").arg(prefix).arg(ch + 1), group.defaultMax);
-                    motor[motorIndex] = percent(values[ch], minOut, maxOut);
+                    motor[motorIndex] = percent(_servoPortValues[port][ch], minOut, maxOut);
                 }
             }
-            mapped = true;
-            break;
         }
     }
 
-    if (!mapped) {
+    if (!mapped && portFresh(0)) {
         auto pwmPercent = [&](int output) -> double {
-            const uint16_t v = values[output - 1];
+            const uint16_t v = _servoPortValues[0][output - 1];
             return (v == 0 || v == UINT16_MAX) ? nan : percent(v, kKevaPwmMin, kKevaPwmMax);
         };
         motor[5] = pwmPercent(kKevaFwOutput);
